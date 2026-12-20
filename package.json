@@ -1,0 +1,27 @@
+{
+  "name": "playwright-shards",
+  "private": true,
+  "type": "module",
+  "description": "The same Playwright suite at 1, 2, 4 and 8 shards on GitHub Actions: wall time, setup per shard and billed minutes.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.7"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome check --write",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "e2e": "playwright test",
+    "split": "node src/split.ts",
+    "fetch-runs": "node src/fetch-runs.ts",
+    "report": "node src/report.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  }
+}

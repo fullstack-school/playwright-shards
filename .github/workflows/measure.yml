@@ -1,0 +1,77 @@
+# The experiment: the same two jobs as playwright.yml, with the shard count, the balancing mode and the
+# browsers to install as inputs. scripts/measure.mjs dispatches it; src/fetch-runs.ts reads the timings back.
+name: measure
+run-name: "measure shards=${{ inputs.shards }} fullyParallel=${{ inputs.fully_parallel }} install=${{ inputs.install }} rep=${{ inputs.rep }}"
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        type: choice
+        options: ['1', '2', '4', '8']
+      fully_parallel:
+        type: choice
+        options: ['1', '0']
+      install:
+        description: chromium installs only the browser the suite uses; all installs every browser
+        type: choice
+        options: [chromium, all]
+      rep:
+        type: string
+        default: '1'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # #region matrix
+        shardIndex: ${{ fromJSON(inputs.shards == '8' && '[1,2,3,4,5,6,7,8]' || inputs.shards == '4' && '[1,2,3,4]' || inputs.shards == '2' && '[1,2]' || '[1]') }}
+        # #endregion matrix
+    env:
+      FULLY_PARALLEL: ${{ inputs.fully_parallel }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps ${{ inputs.install == 'chromium' && 'chromium' || '' }}
+      - name: Run Playwright tests
+        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ inputs.shards }}
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shardIndex }}
+          path: blob-report
+          retention-days: 1
+  merge-reports:
+    if: ${{ !cancelled() }}
+    needs: [test]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: npm ci
+      - name: Download blob reports
+        uses: actions/download-artifact@v8
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+      - name: Merge into HTML report
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-report
+          path: playwright-report
+          retention-days: 3

@@ -1,0 +1,7 @@
+{
+  "name": "playwright-shards",
+  "title": "Playwright sharding on GitHub Actions: how many shards pay off?",
+  "article": "https://fullstack.school/playwright-sharding/",
+  "measured": { "on": "", "items": [] },
+  "tryInXano": false
+}
