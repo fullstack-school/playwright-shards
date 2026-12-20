@@ -20,7 +20,7 @@ async function get(path: string) {
 const out: Run[] = [];
 for (let page = 1; ; page++) {
   const { workflow_runs } = await get(
-    `actions/workflows/measure.yml/runs?status=success&per_page=100&page=${page}`,
+    `actions/workflows/measure.yml/runs?status=success&event=push&per_page=100&page=${page}`,
   );
   if (!workflow_runs.length) break;
   for (const r of workflow_runs) {

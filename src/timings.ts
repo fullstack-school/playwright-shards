@@ -68,7 +68,7 @@ export function median(xs: number[]): number {
 export type Config = { shards: number; fullyParallel: boolean; install: string; rep: number };
 
 export function parseTitle(title: string): Config | null {
-  const m = title.match(/shards=(\d+) fullyParallel=([01]) install=(\w+) rep=(\d+)/);
+  const m = title.match(/measure\/s(\d+)-fp([01])-(\w+)-r(\d+)$/);
   if (!m) return null;
   return { shards: Number(m[1]), fullyParallel: m[2] === '1', install: m[3], rep: Number(m[4]) };
 }

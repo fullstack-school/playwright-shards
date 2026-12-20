@@ -64,7 +64,7 @@ test('a test job splits into queue, setup, browsers, tests and the rest', () => 
 });
 
 test('the run title carries the configuration', () => {
-  assert.deepEqual(parseTitle('measure shards=8 fullyParallel=0 install=chromium rep=3'), {
+  assert.deepEqual(parseTitle('measure measure/s8-fp0-chromium-r3'), {
     shards: 8,
     fullyParallel: false,
     install: 'chromium',
@@ -76,7 +76,7 @@ test('the run title carries the configuration', () => {
 test('summaries take the median of the runs of each configuration', () => {
   const run = (id: number, tests: number): Run => ({
     id,
-    title: 'measure shards=2 fullyParallel=1 install=chromium rep=1',
+    title: 'measure measure/s2-fp1-chromium-r1',
     run_started_at: t(0),
     html_url: '',
     jobs: [testJob('test (1)', 5, tests), testJob('test (2)', 5, tests / 2)],

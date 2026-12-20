@@ -1,23 +1,12 @@
-# The experiment: the same two jobs as playwright.yml, with the shard count, the balancing mode and the
-# browsers to install as inputs. scripts/measure.mjs dispatches it; src/fetch-runs.ts reads the timings back.
+# The experiment: the same two jobs as playwright.yml, configured by the branch name. Push the commit to
+# measure/s<shards>-fp<1|0>-<chromium|all>-r<rep>, for example measure/s4-fp1-chromium-r1: s is the shard count,
+# fp1 splits per test (fullyParallel) and fp0 per file, chromium installs only the browser the suite uses and all
+# installs every browser. scripts/measure.sh pushes the whole set; src/fetch-runs.ts reads the timings back.
 name: measure
-run-name: "measure shards=${{ inputs.shards }} fullyParallel=${{ inputs.fully_parallel }} install=${{ inputs.install }} rep=${{ inputs.rep }}"
+run-name: "measure ${{ github.ref_name }}"
 on:
-  workflow_dispatch:
-    inputs:
-      shards:
-        type: choice
-        options: ['1', '2', '4', '8']
-      fully_parallel:
-        type: choice
-        options: ['1', '0']
-      install:
-        description: chromium installs only the browser the suite uses; all installs every browser
-        type: choice
-        options: [chromium, all]
-      rep:
-        type: string
-        default: '1'
+  push:
+    branches: ['measure/**']
 permissions:
   contents: read
 jobs:
@@ -28,10 +17,12 @@ jobs:
       fail-fast: false
       matrix:
         # #region matrix
-        shardIndex: ${{ fromJSON(inputs.shards == '8' && '[1,2,3,4,5,6,7,8]' || inputs.shards == '4' && '[1,2,3,4]' || inputs.shards == '2' && '[1,2]' || '[1]') }}
+        shardIndex: ${{ fromJSON(contains(github.ref_name, '/s8-') && '[1,2,3,4,5,6,7,8]' || contains(github.ref_name, '/s4-') && '[1,2,3,4]' || contains(github.ref_name, '/s2-') && '[1,2]' || '[1]') }}
         # #endregion matrix
     env:
-      FULLY_PARALLEL: ${{ inputs.fully_parallel }}
+      FULLY_PARALLEL: ${{ contains(github.ref_name, '-fp0-') && '0' || '1' }}
+      SHARDS: ${{ contains(github.ref_name, '/s8-') && '8' || contains(github.ref_name, '/s4-') && '4' || contains(github.ref_name, '/s2-') && '2' || '1' }}
+      BROWSERS: ${{ contains(github.ref_name, '-chromium-') && 'chromium' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -40,9 +31,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps ${{ inputs.install == 'chromium' && 'chromium' || '' }}
+        run: npx playwright install --with-deps $BROWSERS
       - name: Run Playwright tests
-        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ inputs.shards }}
+        run: npx playwright test --shard=${{ matrix.shardIndex }}/$SHARDS
       - name: Upload blob report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
