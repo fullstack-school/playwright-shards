@@ -14,6 +14,7 @@ for (const r of summarize(runs)) {
     [
       pad(r.shards, 6),
       `  ${(r.fullyParallel ? 'per test' : 'per file').padEnd(9)}`,
+      pad(r.workers, 7),
       `  ${r.install.padEnd(8)}`,
       pad(r.runs, 4),
       pad(min(r.wall), 6),

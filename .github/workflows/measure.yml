@@ -1,7 +1,7 @@
 # The experiment: the same two jobs as playwright.yml, configured by the branch name. Push the commit to
-# measure/s<shards>-fp<1|0>-<chromium|all>-r<rep>, for example measure/s4-fp1-chromium-r1: s is the shard count,
+# measure/s<shards>-fp<1|0>[-w4]-<chromium|all>-r<rep>, for example measure/s4-fp1-chromium-r1: s is the shard count,
 # fp1 splits per test (fullyParallel) and fp0 per file, chromium installs only the browser the suite uses and all
-# installs every browser. scripts/measure.sh pushes the whole set; src/fetch-runs.ts reads the timings back.
+# installs every browser, and an optional -w4 runs 4 workers per shard instead of the config's 1. scripts/measure.sh pushes the whole set; src/fetch-runs.ts reads the timings back.
 name: measure
 run-name: "measure ${{ github.ref_name }}"
 on:
@@ -23,6 +23,7 @@ jobs:
       FULLY_PARALLEL: ${{ contains(github.ref_name, '-fp0-') && '0' || '1' }}
       SHARDS: ${{ contains(github.ref_name, '/s8-') && '8' || contains(github.ref_name, '/s4-') && '4' || contains(github.ref_name, '/s2-') && '2' || '1' }}
       BROWSERS: ${{ contains(github.ref_name, '-chromium-') && 'chromium' || '' }}
+      WORKERS: ${{ contains(github.ref_name, '-w4-') && '4' || '1' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -33,7 +34,7 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps $BROWSERS
       - name: Run Playwright tests
-        run: npx playwright test --shard=${{ matrix.shardIndex }}/$SHARDS
+        run: npx playwright test --shard=${{ matrix.shardIndex }}/$SHARDS --workers=$WORKERS
       - name: Upload blob report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

@@ -65,17 +65,30 @@ export function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-export type Config = { shards: number; fullyParallel: boolean; install: string; rep: number };
+export type Config = {
+  shards: number;
+  fullyParallel: boolean;
+  workers: number;
+  install: string;
+  rep: number;
+};
 
 export function parseTitle(title: string): Config | null {
-  const m = title.match(/measure\/s(\d+)-fp([01])-(\w+)-r(\d+)$/);
+  const m = title.match(/measure\/s(\d+)-fp([01])(?:-w(\d+))?-(\w+)-r(\d+)$/);
   if (!m) return null;
-  return { shards: Number(m[1]), fullyParallel: m[2] === '1', install: m[3], rep: Number(m[4]) };
+  return {
+    shards: Number(m[1]),
+    fullyParallel: m[2] === '1',
+    workers: Number(m[3] ?? 1),
+    install: m[4],
+    rep: Number(m[5]),
+  };
 }
 
 export type Summary = {
   shards: number;
   fullyParallel: boolean;
+  workers: number;
   install: string;
   runs: number;
   wall: number;
@@ -93,8 +106,8 @@ export function summarize(runs: Run[]): Summary[] {
   const groups = new Map<string, { config: Config; runs: Run[] }>();
   for (const run of runs) {
     const config = parseTitle(run.title);
-    if (!config) continue;
-    const key = `${config.shards}/${config.fullyParallel}/${config.install}`;
+    if (!config || config.rep === 0) continue; // rep 0 is a trial run
+    const key = `${config.shards}/${config.fullyParallel}/${config.workers}/${config.install}`;
     const group = groups.get(key) ?? { config, runs: [] };
     group.runs.push(run);
     groups.set(key, group);
@@ -118,6 +131,7 @@ export function summarize(runs: Run[]): Summary[] {
       return {
         shards: config.shards,
         fullyParallel: config.fullyParallel,
+        workers: config.workers,
         install: config.install,
         runs: runs.length,
         wall: med('wall'),
@@ -133,6 +147,7 @@ export function summarize(runs: Run[]): Summary[] {
       (a, b) =>
         a.install.localeCompare(b.install) ||
         Number(b.fullyParallel) - Number(a.fullyParallel) ||
+        a.workers - b.workers ||
         a.shards - b.shards,
     );
 }

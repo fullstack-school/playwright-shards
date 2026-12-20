@@ -67,9 +67,11 @@ test('the run title carries the configuration', () => {
   assert.deepEqual(parseTitle('measure measure/s8-fp0-chromium-r3'), {
     shards: 8,
     fullyParallel: false,
+    workers: 1,
     install: 'chromium',
     rep: 3,
   });
+  assert.equal(parseTitle('measure measure/s1-fp1-w4-chromium-r2')?.workers, 4);
   assert.equal(parseTitle('playwright'), null);
 });
 
