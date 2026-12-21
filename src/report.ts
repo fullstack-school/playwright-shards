@@ -3,26 +3,38 @@ import fs from 'node:fs';
 import { type Run, summarize } from './timings.ts';
 
 const runs: Run[] = JSON.parse(fs.readFileSync('results/runs.json', 'utf8'));
-const pad = (s: string | number, n: number) => String(s).padStart(n);
-const min = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const clock = (s: number) => {
+  const r = Math.round(s);
+  return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+};
 
-console.log(
-  'shards  split      install   runs  wall   billed  setup  browsers  tests (slowest)  merge',
-);
-for (const r of summarize(runs)) {
-  console.log(
-    [
-      pad(r.shards, 6),
-      `  ${(r.fullyParallel ? 'per test' : 'per file').padEnd(9)}`,
-      pad(r.workers, 7),
-      `  ${r.install.padEnd(8)}`,
-      pad(r.runs, 4),
-      pad(min(r.wall), 6),
-      pad(`${r.billed} min`, 7),
-      pad(`${Math.round(r.setupPerShard)} s`, 6),
-      pad(`${Math.round(r.browsersPerShard)} s`, 9),
-      pad(`${Math.round(r.slowestShardTests)} s`, 16),
-      pad(r.merge ? `${Math.round(r.merge)} s` : '-', 6),
-    ].join(' '),
-  );
+const head = [
+  'shards',
+  'split',
+  'workers',
+  'browsers',
+  'runs',
+  'wall',
+  'billed',
+  'setup',
+  'install',
+  'slowest',
+  'merge',
+];
+const rows = summarize(runs).map((r) => [
+  String(r.shards),
+  r.fullyParallel ? 'per test' : 'per file',
+  String(r.workers),
+  r.install,
+  String(r.runs),
+  clock(r.wall),
+  `${r.billed} min`,
+  `${Math.round(r.setupPerShard)} s`,
+  `${Math.round(r.browsersPerShard)} s`,
+  `${Math.round(r.slowestShardTests)} s`,
+  `${Math.round(r.merge)} s`,
+]);
+const widths = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+for (const row of [head, ...rows]) {
+  console.log(row.map((c, i) => (i < 4 ? c.padEnd(widths[i]) : c.padStart(widths[i]))).join('  '));
 }

@@ -2,6 +2,13 @@
   "name": "playwright-shards",
   "title": "Playwright sharding on GitHub Actions: how many shards pay off?",
   "article": "https://fullstack.school/playwright-sharding/",
-  "measured": { "on": "", "items": [] },
+  "measured": {
+    "on": "20 Dec 2026 · GitHub-hosted ubuntu-24.04, 4 vCPU (image 20261129.29.1) · Playwright 1.66.1, Chromium headless shell · Node 24.22.3 · 148 tests, median of 3 runs per setting",
+    "items": [
+      { "value": "3:42 → 1:54", "label": "wall time at 1 and at 4 shards: 1.9 times faster, where the docs say four" },
+      { "value": "14 min", "label": "billed for 8 shards and the merge job, against 5 at one shard, to finish 13 s sooner than 4 shards" },
+      { "value": "1:29", "label": "one job with 4 workers instead of 1: faster than 8 shards, for 3 billed minutes" }
+    ]
+  },
   "tryInXano": false
 }
